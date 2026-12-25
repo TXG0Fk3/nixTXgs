@@ -194,6 +194,8 @@ def export_options(repo_root: Path, repo_url: str, branch: str) -> list[dict[str
             continue
 
         for mod_name in sorted(module_names):
+            if mod_name == "default" and len(module_names) > 1:
+                continue
             eval_expr = f"""
 let
   flake = builtins.getFlake (toString {json.dumps(str(repo_root))});
@@ -202,7 +204,10 @@ let
   mod = flake.{flake_attr}.{mod_name};
   evaluated = lib.evalModules {{
     specialArgs = {{ inherit pkgs; }};
-    modules = [ mod ];
+    modules = [
+      {{ _module.check = false; }}
+      mod
+    ];
   }};
   docs = pkgs.nixosOptionsDoc {{
     options = builtins.removeAttrs evaluated.options [ "_module" ];
