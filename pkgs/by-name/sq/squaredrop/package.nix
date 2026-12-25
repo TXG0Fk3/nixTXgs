@@ -28,7 +28,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     owner = "TXG0Fk3";
     repo = "Squaredrop";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-HCeUXbortpuRNy1mVUDGiMoaOggDjMLeF5CRYYOI304=";
+    hash = "sha256-dxhTtZwmOFt9DDNj9o1HGts9bQFUrjZc0I2RXXmWD+k=";
   };
 
   nativeBuildInputs = [
