@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nixTXgs | Nix Packages &amp; Options Search</title>
+    <meta
+      name="description"
+      content="Search standalone Nix packages and module options in TXG0Fk3's personal nixTXgs repository."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a href="./" id="brand-reset" class="brand-block">NIXTXGS</a>
+          <div class="status-group" aria-label="Repository metadata">
+            <span class="status-pill">REV <strong id="meta-rev">...</strong></span>
+            <span class="status-pill">NIXPKGS <strong id="meta-nixpkgs">...</strong></span>
+            <span class="status-pill">PKGS <strong id="meta-pkgs">0</strong></span>
+            <span class="status-pill">OPTS <strong id="meta-opts">0</strong></span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="setup-open-btn" class="ms-btn">
+            SETUP <span class="hotkey">[?]</span>
+          </button>
+          <a
+            id="repo-link"
+            href="https://github.com/TXG0Fk3/nixTXgs"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ms-btn"
+          >
+            GITHUB
+          </a>
+        </div>
+      </header>
+
+      <section class="search-header" aria-label="Search controls">
+        <div class="tablist-row">
+          <div class="ms-tablist" role="tablist" aria-label="Catalog scope">
+            <button
+              type="button"
+              id="tab-packages"
+              class="ms-tab"
+              role="tab"
+              aria-selected="true"
+              data-type="packages"
+            >
+              PACKAGES [<span id="count-packages">0</span>]
+            </button>
+            <button
+              type="button"
+              id="tab-options"
+              class="ms-tab"
+              role="tab"
+              aria-selected="false"
+              data-type="options"
+            >
+              OPTIONS [<span id="count-options">0</span>]
+            </button>
+          </div>
+          <button
+            type="button"
+            id="mobile-filters-btn"
+            class="ms-btn mobile-only"
+            aria-expanded="false"
+            aria-controls="filter-sidebar"
+          >
+            FILTERS
+          </button>
+        </div>
+
+        <div class="search-box">
+          <label for="search-input" class="sr-only">Search packages and options</label>
+          <span class="search-prefix" aria-hidden="true">&gt;</span>
+          <input
+            type="search"
+            id="search-input"
+            class="ms-input search-input"
+            placeholder="Search nixTXgs packages, binaries, descriptions, licenses..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <span id="search-hotkey" class="search-hotkey" aria-hidden="true">[/]</span>
+          <button type="button" id="search-clear-btn" class="ms-btn ms-btn-flat search-clear" hidden>
+            [ESC] CLEAR
+          </button>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <aside id="filter-sidebar" class="sidebar" aria-label="Filters">
+          <div class="sidebar-section">
+            <div class="sidebar-heading">SORT</div>
+            <div id="sort-controls" class="sort-grid" role="group" aria-label="Sort order">
+              <button type="button" class="ms-btn sort-btn" data-sort="relevance" aria-pressed="true">
+                RELEVANCE
+              </button>
+              <button type="button" class="ms-btn sort-btn" data-sort="asc" aria-pressed="false">
+                A-Z
+              </button>
+              <button type="button" class="ms-btn sort-btn" data-sort="desc" aria-pressed="false">
+                Z-A
+              </button>
+            </div>
+          </div>
+
+          <div id="facet-container"></div>
+
+          <div class="sidebar-footer">
+            <button type="button" id="clear-filters-btn" class="ms-btn full-width" disabled>
+              CLEAR FILTERS
+            </button>
+          </div>
+        </aside>
+
+        <section class="results-pane" aria-label="Search results">
+          <div class="results-bar">
+            <div class="results-summary">
+              <span id="results-count-label">LOADING CATALOG...</span>
+              <div id="active-filter-pills" class="active-pills"></div>
+            </div>
+            <div class="keyboard-legend" aria-hidden="true">
+              <span><kbd>[j/k]</kbd> nav</span>
+              <span><kbd>[enter]</kbd> inspect</span>
+              <span><kbd>[/]</kbd> search</span>
+            </div>
+          </div>
+
+          <div id="results-list" class="results-list" role="region" aria-live="polite"></div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-left">
+          <span>NIXTXGS CATALOG</span>
+          <span>INDEXED <strong id="footer-indexed">...</strong></span>
+        </div>
+        <div class="footer-right">
+          <span>SOURCE: <a id="footer-commit-link" href="https://github.com/TXG0Fk3/nixTXgs" target="_blank" rel="noopener noreferrer">master</a></span>
+          <span>STYLE: MONOSQUARE</span>
+        </div>
+      </footer>
+    </div>
+
+    <div id="setup-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        id="setup-modal"
+        class="utility-popup"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="setup-modal-title"
+      >
+        <div class="popup-header">
+          <h2 id="setup-modal-title" class="popup-title">SETUP // FLAKE INTEGRATION</h2>
+          <span class="popup-meta">[github:TXG0Fk3/nixTXgs]</span>
+        </div>
+        <div class="popup-body">
+          <p class="popup-copy">
+            Add <code>nixTXgs</code> to your <code>flake.nix</code> inputs and apply
+            <code>overlays.default</code> or reference <code>packages.&lt;system&gt;.&lt;pkg&gt;</code>
+            directly.
+          </p>
+          <pre id="setup-snippet" class="code-block"></pre>
+        </div>
+        <div class="popup-actions">
+          <button type="button" id="setup-copy-btn" class="ms-btn ms-btn-primary">
+            [c] COPY SNIPPET
+          </button>
+          <button type="button" id="setup-close-btn" class="ms-btn">
+            [esc] CLOSE
+          </button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
