@@ -18,4 +18,4 @@ jobs:
         run: nix flake check
 
       - name: Build all packages
-        run: nix build --no-link .#dmemcg-booster .#hatter-icon-theme .#markpad
+        run: nix build --no-link .#dmemcg-booster .#hatter-icon-theme .#markpad .#rustconn .#squaredrop

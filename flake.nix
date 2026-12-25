@@ -6,7 +6,7 @@
   };
 
   outputs =
-    { nixpkgs, ... }:
+    { self, nixpkgs, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -25,6 +25,11 @@
       );
 
       overlays.default = import ./overlays/default.nix;
+
+      homeManagerModules = {
+        squaredrop = import ./modules/home-manager/squaredrop.nix { inherit self; };
+        default = self.homeManagerModules.squaredrop;
+      };
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 
