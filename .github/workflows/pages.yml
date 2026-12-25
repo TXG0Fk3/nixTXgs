@@ -1,0 +1,83 @@
+name: pages
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - pkgs/**
+      - modules/**
+      - flake.nix
+      - flake.lock
+      - default.nix
+      - scripts/export-catalog.py
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows:
+      - update
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          path: repo
+          fetch-depth: 1
+
+      - name: Checkout pages
+        uses: actions/checkout@v7
+        with:
+          ref: pages
+          path: site
+          fetch-depth: 1
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Build static site and catalog
+        run: |
+          mkdir -p _site
+          for item in index.html styles.css app.js favicon.svg CNAME .nojekyll; do
+            if [ -f "site/$item" ]; then
+              cp "site/$item" "_site/$item"
+            fi
+          done
+          (
+            cd repo
+            python3 scripts/export-catalog.py --out "$GITHUB_WORKSPACE/_site/catalog.json"
+          )
+          test -f _site/index.html
+          python3 -m json.tool _site/catalog.json > /dev/null
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
