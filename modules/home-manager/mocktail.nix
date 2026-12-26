@@ -39,6 +39,8 @@ let
       integrations.discord_rpc = discordRpcSettings;
     }
   );
+
+  configFile = yamlFormat.generate "mocktail-config.yaml" configData;
 in
 {
   options.programs.mocktail = {
@@ -102,8 +104,17 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [ cfg.package ];
 
-    xdg.configFile."mocktail/config.yaml" = lib.mkIf hasManagedConfig {
-      source = yamlFormat.generate "mocktail-config.yaml" configData;
-    };
+    # Mocktail opens config.yaml with O_NOFOLLOW, so install a regular file instead of a Home Manager symlink.
+    home.activation.mocktailConfig = lib.mkIf hasManagedConfig (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        config_dir="${config.xdg.configHome}/mocktail"
+        config_file="$config_dir/config.yaml"
+        run mkdir -p "$config_dir"
+        if [ -L "$config_file" ]; then
+          run rm -f "$config_file"
+        fi
+        run install -Dm644 "${configFile}" "$config_file"
+      ''
+    );
   };
 }
