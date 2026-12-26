@@ -813,6 +813,44 @@ kbd {
   color: var(--ms-mid);
 }
 
+/* Pagination Bar */
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ms-fg);
+  background-color: var(--ms-bg);
+}
+
+.pagination-bar[hidden] {
+  display: none;
+}
+
+.pagination-sizes,
+.pagination-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagination-label {
+  color: var(--ms-mid);
+  font-size: 11px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.pagination-status {
+  padding: 4px 10px;
+  color: var(--ms-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* Footer */
 .footer {
   display: flex;
@@ -856,7 +894,9 @@ kbd {
 
 .utility-popup {
   width: 100%;
-  max-width: 680px;
+  max-width: 740px;
+  max-height: 85vh;
+  overflow-y: auto;
   background-color: var(--ms-bg);
   border: 1px solid var(--ms-accent);
   padding: 14px;

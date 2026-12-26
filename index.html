@@ -135,10 +135,35 @@
               <span><kbd>[j/k]</kbd> nav</span>
               <span><kbd>[enter]</kbd> inspect</span>
               <span><kbd>[/]</kbd> search</span>
+              <span><kbd>[[/]]</kbd> page</span>
             </div>
           </div>
 
           <div id="results-list" class="results-list" role="region" aria-live="polite"></div>
+
+          <div id="pagination-bar" class="pagination-bar" hidden>
+            <div class="pagination-sizes">
+              <span class="pagination-label">PER PAGE</span>
+              <button type="button" class="ms-btn page-size-btn" data-size="15" aria-pressed="true">
+                15
+              </button>
+              <button type="button" class="ms-btn page-size-btn" data-size="30" aria-pressed="false">
+                30
+              </button>
+              <button type="button" class="ms-btn page-size-btn" data-size="50" aria-pressed="false">
+                50
+              </button>
+            </div>
+            <div class="pagination-nav">
+              <button type="button" id="page-prev-btn" class="ms-btn" disabled>
+                [&lt;] PREV
+              </button>
+              <span id="page-status" class="pagination-status">PAGE 1 / 1</span>
+              <button type="button" id="page-next-btn" class="ms-btn" disabled>
+                NEXT [&gt;]
+              </button>
+            </div>
+          </div>
         </section>
       </main>
 
@@ -167,11 +192,21 @@
           <span class="popup-meta">[github:TXG0Fk3/nixTXgs]</span>
         </div>
         <div class="popup-body">
-          <p class="popup-copy">
-            Add <code>nixTXgs</code> to your <code>flake.nix</code> inputs and apply
-            <code>overlays.default</code> or reference <code>packages.&lt;system&gt;.&lt;pkg&gt;</code>
-            directly.
-          </p>
+          <div id="setup-tabs" class="usage-tabs" role="tablist" aria-label="Setup guide">
+            <button type="button" class="usage-tab setup-tab" role="tab" data-setup-tab="nixos" aria-selected="true">
+              NIXOS + HM
+            </button>
+            <button type="button" class="usage-tab setup-tab" role="tab" data-setup-tab="hm" aria-selected="false">
+              HOME MANAGER
+            </button>
+            <button type="button" class="usage-tab setup-tab" role="tab" data-setup-tab="steam" aria-selected="false">
+              STEAM / PROTON
+            </button>
+            <button type="button" class="usage-tab setup-tab" role="tab" data-setup-tab="cli" aria-selected="false">
+              QUICK RUN
+            </button>
+          </div>
+          <p id="setup-copy" class="popup-copy"></p>
           <pre id="setup-snippet" class="code-block"></pre>
         </div>
         <div class="popup-actions">

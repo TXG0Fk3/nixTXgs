@@ -1,11 +1,15 @@
 const DEFAULT_REPO_URL = "https://github.com/TXG0Fk3/nixTXgs";
 const DEFAULT_FLAKE_REF = "github:TXG0Fk3/nixTXgs";
+const ALLOWED_PAGE_SIZES = [15, 30, 50];
 
 const state = {
   catalog: null,
   type: "packages",
   query: "",
   sort: "relevance",
+  page: 1,
+  pageSize: 15,
+  setupTab: "nixos",
   platforms: new Set(),
   licenses: new Set(),
   onlyWithBin: false,
@@ -40,10 +44,17 @@ const dom = {
   resultsCountLabel: document.getElementById("results-count-label"),
   activeFilterPills: document.getElementById("active-filter-pills"),
   resultsList: document.getElementById("results-list"),
+  paginationBar: document.getElementById("pagination-bar"),
+  pageSizeButtons: Array.from(document.querySelectorAll(".page-size-btn")),
+  pagePrevBtn: document.getElementById("page-prev-btn"),
+  pageNextBtn: document.getElementById("page-next-btn"),
+  pageStatus: document.getElementById("page-status"),
   footerIndexed: document.getElementById("footer-indexed"),
   footerCommitLink: document.getElementById("footer-commit-link"),
   setupOpenBtn: document.getElementById("setup-open-btn"),
   setupBackdrop: document.getElementById("setup-modal-backdrop"),
+  setupTabs: Array.from(document.querySelectorAll(".setup-tab")),
+  setupCopy: document.getElementById("setup-copy"),
   setupSnippet: document.getElementById("setup-snippet"),
   setupCopyBtn: document.getElementById("setup-copy-btn"),
   setupCloseBtn: document.getElementById("setup-close-btn"),
@@ -67,28 +78,107 @@ function getPackageLicenses(pkg) {
   return pkg.licenses.map(getLicenseLabel);
 }
 
-function setupSnippetText() {
+function getSetupGuide(tabId) {
   const flakeRef = state.catalog?.repo?.flakeRef || DEFAULT_FLAKE_REF;
-  return `{
+  const guides = {
+    nixos: {
+      description:
+        "Apply overlays.default and homeManagerModules.default once in your NixOS flake so every host and module can use nixTXgs packages and options globally.",
+      snippet: `{
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixtxgs = {
+    home-manager.url = "github:nix-community/home-manager";
+    nixTXgs = {
       url = "${flakeRef}";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { nixpkgs, nixtxgs, ... }:
-    let
+  outputs = { nixpkgs, home-manager, nixTXgs, ... }: {
+    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [ nixtxgs.overlays.default ];
-      };
-    in {
-      # Access any package directly via pkgs.<pkg> or nixtxgs.packages.\${system}.<pkg>
+      modules = [
+        { nixpkgs.overlays = [ nixTXgs.overlays.default ]; }
+        ./configuration.nix
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.sharedModules = [ nixTXgs.homeManagerModules.default ];
+          home-manager.users.alice = import ./home.nix;
+        }
+      ];
     };
-}`;
+  };
+}`,
+    },
+    hm: {
+      description:
+        "Standalone Home Manager setup. Use homeManagerModules.default for all modules, or import individual modules like homeManagerModules.mocktail or homeManagerModules.squaredrop.",
+      snippet: `{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager.url = "github:nix-community/home-manager";
+    nixTXgs = {
+      url = "${flakeRef}";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { nixpkgs, home-manager, nixTXgs, ... }: {
+    homeConfigurations.alice = home-manager.lib.homeManagerConfiguration {
+      pkgs = import nixpkgs {
+        system = "x86_64-linux";
+        overlays = [ nixTXgs.overlays.default ];
+      };
+      modules = [
+        nixTXgs.homeManagerModules.default
+        ./home.nix
+      ];
+    };
+  };
+}`,
+    },
+    steam: {
+      description:
+        "Use nixTXgs Proton builds declaratively in Steam (extraCompatPackages) and Bottles (via symlink to .steamcompattool in compatibilitytools.d).",
+      snippet: `# In configuration.nix (NixOS):
+programs.steam = {
+  enable = true;
+  extraCompatPackages = with pkgs; [
+    proton-cachyos-v3
+    proton-em
+  ];
+};
+
+# In home.nix (Home Manager, also visible to Bottles):
+home.file.".local/share/Steam/compatibilitytools.d/Proton-CachyOS-v3".source =
+  pkgs.proton-cachyos-v3.steamcompattool;`,
+    },
+    cli: {
+      description:
+        "Try or build any package directly from the CLI without modifying your system configuration.",
+      snippet: `# Run a binary directly
+nix run ${flakeRef}#mocktail
+
+# Open an ephemeral shell with packages
+nix shell ${flakeRef}#rustconn ${flakeRef}#markpad
+
+# Build a Steam compatibility tool output
+nix build ${flakeRef}#proton-cachyos-v3.steamcompattool
+
+# List all flake outputs
+nix flake show ${flakeRef}`,
+    },
+  };
+  return guides[tabId] || guides.nixos;
+}
+
+function renderSetupModal() {
+  const guide = getSetupGuide(state.setupTab);
+  dom.setupCopy.textContent = guide.description;
+  dom.setupSnippet.textContent = guide.snippet;
+  for (const btn of dom.setupTabs) {
+    btn.setAttribute("aria-selected", String(btn.dataset.setupTab === state.setupTab));
+  }
 }
 
 async function copyText(text, button) {
@@ -126,6 +216,12 @@ function readStateFromUrl() {
   state.onlyWithDefault = params.get("hasDefault") === "1";
 
   state.expandedKey = params.get("show") || null;
+
+  const parsedSize = Number.parseInt(params.get("size") || "15", 10);
+  state.pageSize = ALLOWED_PAGE_SIZES.includes(parsedSize) ? parsedSize : 15;
+
+  const parsedPage = Number.parseInt(params.get("page") || "1", 10);
+  state.page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 }
 
 function syncUrl() {
@@ -133,6 +229,8 @@ function syncUrl() {
   if (state.type !== "packages") params.set("type", state.type);
   if (state.query.trim()) params.set("query", state.query.trim());
   if (state.sort !== "relevance") params.set("sort", state.sort);
+  if (state.page > 1) params.set("page", String(state.page));
+  if (state.pageSize !== 15) params.set("size", String(state.pageSize));
 
   if (state.type === "packages") {
     for (const p of Array.from(state.platforms).sort()) params.append("platform", p);
@@ -279,6 +377,7 @@ function clearFilters() {
     state.optTypes.clear();
     state.onlyWithDefault = false;
   }
+  state.page = 1;
   state.selectedIndex = -1;
   render();
 }
@@ -299,6 +398,7 @@ function buildFacetSection(title, items) {
       checkbox.checked = item.checked;
       checkbox.addEventListener("change", () => {
         item.onToggle(checkbox.checked);
+        state.page = 1;
         state.selectedIndex = -1;
         render();
       });
@@ -708,6 +808,32 @@ function renderEmptyState() {
   dom.resultsList.appendChild(wrap);
 }
 
+function renderPagination(totalFiltered) {
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  if (state.page < 1) state.page = 1;
+
+  if (totalFiltered === 0) {
+    dom.paginationBar.hidden = true;
+    return totalPages;
+  }
+
+  dom.paginationBar.hidden = false;
+  dom.pageStatus.textContent = `PAGE ${state.page} / ${totalPages}`;
+  dom.pagePrevBtn.disabled = state.page <= 1;
+  dom.pageNextBtn.disabled = state.page >= totalPages;
+
+  for (const btn of dom.pageSizeButtons) {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.size) === state.pageSize));
+  }
+
+  return totalPages;
+}
+
+function getItemKey(item) {
+  return state.type === "packages" ? item.attr : `${item.moduleType}:${item.name}`;
+}
+
 function renderResults() {
   dom.resultsList.replaceChildren();
 
@@ -717,20 +843,39 @@ function renderResults() {
       ? (state.catalog?.packages || []).length
       : (state.catalog?.options || []).length;
 
-  dom.resultsCountLabel.textContent = `SHOWING ${items.length} OF ${total} ${state.type.toUpperCase()}`;
   renderActivePills();
 
   if (items.length === 0) {
+    dom.resultsCountLabel.textContent = `SHOWING 0 OF ${total} ${state.type.toUpperCase()}`;
+    renderPagination(0);
     renderEmptyState();
     return;
   }
 
-  if (state.selectedIndex >= items.length) {
-    state.selectedIndex = items.length - 1;
+  if (state.expandedKey) {
+    const matchIdx = items.findIndex((item) => getItemKey(item) === state.expandedKey);
+    if (matchIdx >= 0) {
+      const targetPage = Math.floor(matchIdx / state.pageSize) + 1;
+      if (state.page !== targetPage) {
+        state.page = targetPage;
+      }
+    }
   }
 
-  items.forEach((item, idx) => {
-    const key = state.type === "packages" ? item.attr : `${item.moduleType}:${item.name}`;
+  renderPagination(items.length);
+
+  const start = (state.page - 1) * state.pageSize;
+  const end = Math.min(start + state.pageSize, items.length);
+  const pageItems = items.slice(start, end);
+
+  dom.resultsCountLabel.textContent = `SHOWING ${start + 1}-${end} OF ${items.length} ${state.type.toUpperCase()}`;
+
+  if (state.selectedIndex >= pageItems.length) {
+    state.selectedIndex = pageItems.length - 1;
+  }
+
+  pageItems.forEach((item, idx) => {
+    const key = getItemKey(item);
     const isExpanded = state.expandedKey === key;
     const isSelected = state.selectedIndex === idx;
 
@@ -831,7 +976,7 @@ function renderMetadata() {
   dom.footerCommitLink.textContent = shortCommit;
   dom.footerCommitLink.href = `${repoUrl}/commit/${cat.repo?.commit || "master"}`;
 
-  dom.setupSnippet.textContent = setupSnippetText();
+  renderSetupModal();
 }
 
 function render() {
@@ -855,6 +1000,7 @@ function render() {
 }
 
 function openSetupModal() {
+  renderSetupModal();
   dom.setupBackdrop.hidden = false;
   dom.setupCopyBtn.focus();
 }
@@ -870,6 +1016,7 @@ function bindEvents() {
     state.type = "packages";
     state.query = "";
     state.sort = "relevance";
+    state.page = 1;
     state.expandedKey = null;
     state.selectedIndex = -1;
     clearFilters();
@@ -880,6 +1027,7 @@ function bindEvents() {
       const nextType = tab.dataset.type;
       if (nextType && nextType !== state.type) {
         state.type = nextType;
+        state.page = 1;
         state.expandedKey = null;
         state.selectedIndex = -1;
         render();
@@ -889,12 +1037,14 @@ function bindEvents() {
 
   dom.searchInput.addEventListener("input", () => {
     state.query = dom.searchInput.value;
+    state.page = 1;
     state.selectedIndex = -1;
     render();
   });
 
   dom.searchClearBtn.addEventListener("click", () => {
     state.query = "";
+    state.page = 1;
     state.selectedIndex = -1;
     render();
     dom.searchInput.focus();
@@ -908,15 +1058,52 @@ function bindEvents() {
   for (const btn of dom.sortButtons) {
     btn.addEventListener("click", () => {
       state.sort = btn.dataset.sort || "relevance";
+      state.page = 1;
+      state.selectedIndex = -1;
       render();
     });
   }
 
+  for (const btn of dom.pageSizeButtons) {
+    btn.addEventListener("click", () => {
+      const nextSize = Number(btn.dataset.size);
+      if (ALLOWED_PAGE_SIZES.includes(nextSize) && nextSize !== state.pageSize) {
+        state.pageSize = nextSize;
+        state.page = 1;
+        state.selectedIndex = -1;
+        render();
+      }
+    });
+  }
+
+  dom.pagePrevBtn.addEventListener("click", () => {
+    if (state.page > 1) {
+      state.page -= 1;
+      state.selectedIndex = -1;
+      render();
+    }
+  });
+
+  dom.pageNextBtn.addEventListener("click", () => {
+    state.page += 1;
+    state.selectedIndex = -1;
+    render();
+  });
+
   dom.clearFiltersBtn.addEventListener("click", clearFilters);
+
+  for (const btn of dom.setupTabs) {
+    btn.addEventListener("click", () => {
+      state.setupTab = btn.dataset.setupTab || "nixos";
+      renderSetupModal();
+    });
+  }
 
   dom.setupOpenBtn.addEventListener("click", openSetupModal);
   dom.setupCloseBtn.addEventListener("click", closeSetupModal);
-  dom.setupCopyBtn.addEventListener("click", () => copyText(setupSnippetText(), dom.setupCopyBtn));
+  dom.setupCopyBtn.addEventListener("click", () =>
+    copyText(getSetupGuide(state.setupTab).snippet, dom.setupCopyBtn)
+  );
   dom.setupBackdrop.addEventListener("click", (e) => {
     if (e.target === dom.setupBackdrop) closeSetupModal();
   });
@@ -934,7 +1121,7 @@ function bindEvents() {
         closeSetupModal();
       } else if (e.key === "c" && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
-        copyText(setupSnippetText(), dom.setupCopyBtn);
+        copyText(getSetupGuide(state.setupTab).snippet, dom.setupCopyBtn);
       }
       return;
     }
@@ -969,6 +1156,18 @@ function bindEvents() {
     }
 
     if (isTyping) return;
+
+    if (e.key === "[" && !dom.pagePrevBtn.disabled) {
+      e.preventDefault();
+      dom.pagePrevBtn.click();
+      return;
+    }
+
+    if (e.key === "]" && !dom.pageNextBtn.disabled) {
+      e.preventDefault();
+      dom.pageNextBtn.click();
+      return;
+    }
 
     const cards = Array.from(dom.resultsList.querySelectorAll(".result-card"));
     if (cards.length === 0) return;
