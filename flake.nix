@@ -26,10 +26,26 @@
 
       overlays.default = import ./overlays/default.nix;
 
-      homeManagerModules = {
-        squaredrop = import ./modules/home-manager/squaredrop.nix { inherit self; };
-        default = self.homeManagerModules.squaredrop;
-      };
+      homeManagerModules =
+        let
+          dir = ./modules/home-manager;
+          entries = builtins.readDir dir;
+          nixFiles = nixpkgs.lib.filterAttrs (
+            name: type: type == "regular" && nixpkgs.lib.hasSuffix ".nix" name
+          ) entries;
+          named = nixpkgs.lib.mapAttrs' (
+            name: _:
+            nixpkgs.lib.nameValuePair (nixpkgs.lib.removeSuffix ".nix" name) (
+              import (dir + "/${name}") { inherit self; }
+            )
+          ) nixFiles;
+        in
+        named
+        // {
+          default = {
+            imports = builtins.attrValues named;
+          };
+        };
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
 

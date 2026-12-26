@@ -193,6 +193,10 @@ def export_options(repo_root: Path, repo_url: str, branch: str) -> list[dict[str
         if not isinstance(module_names, list) or not module_names:
             continue
 
+        # Skip the aggregate "default" module when named modules exist so each option keeps its specific moduleName.
+        if "default" in module_names and len(module_names) > 1:
+            module_names = [m for m in module_names if m != "default"]
+
         for mod_name in sorted(module_names):
             if mod_name == "default" and len(module_names) > 1:
                 continue
