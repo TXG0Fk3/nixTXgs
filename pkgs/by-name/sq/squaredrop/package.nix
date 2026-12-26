@@ -22,13 +22,13 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "squaredrop";
-  version = "2026.1225.1";
+  version = "2026.1225.2";
 
   src = fetchFromGitHub {
     owner = "TXG0Fk3";
     repo = "Squaredrop";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-dxhTtZwmOFt9DDNj9o1HGts9bQFUrjZc0I2RXXmWD+k=";
+    hash = "sha256-WgBcQBMbGXQlQZMBmcplDcsaZYdqVVHGda/Bf3YXN0g=";
   };
 
   nativeBuildInputs = [
