@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update packages in nixTXgs using nix-update and verify the flake."""
+"""Update packages in nixTXgs using per-package update.py hooks or nix-update."""
 
 import argparse
 import os
@@ -29,6 +29,13 @@ def run_nix_update(pkg: str, repo_root: Path) -> bool:
     else:
         cmd = ["nix", "run", "nixpkgs#nix-update", "--", "--flake", "--build", pkg]
     return run(cmd, cwd=repo_root, check=False).returncode == 0
+
+
+def run_package_update(pkg: str, pkg_dir: Path, repo_root: Path) -> bool:
+    custom_updater = pkg_dir / "update.py"
+    if custom_updater.is_file():
+        return run([sys.executable, str(custom_updater)], cwd=repo_root, check=False).returncode == 0
+    return run_nix_update(pkg, repo_root)
 
 
 def main() -> int:
@@ -79,7 +86,7 @@ def main() -> int:
         before_ver = eval_version(pkg, repo_root)
         print(f"==> Checking {pkg} (current: {before_ver})...")
 
-        if run_nix_update(pkg, repo_root):
+        if run_package_update(pkg, pkg_dir, repo_root):
             diff_res = run(["git", "diff", "--quiet", "--", rel_dir], cwd=repo_root, check=False)
             if diff_res.returncode != 0:
                 after_ver = eval_version(pkg, repo_root)

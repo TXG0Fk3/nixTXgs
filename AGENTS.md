@@ -8,6 +8,7 @@
 ## Package Layout
 - Every package must live at `pkgs/by-name/<2-char-lowercase-prefix>/<pname>/package.nix`, where `<2-char-lowercase-prefix>` is the lowercase first two characters of `<pname>`.
 - Packages are auto-discovered by `default.nix` and re-exported by `overlays/default.nix` and `flake.nix`. Do not manually wire individual packages in `flake.nix`.
+- Packages needing custom update logic (when `nix-update` cannot handle upstream tags or release assets) may place an executable `update.py` next to `package.nix`, which `scripts/update.py` discovers and runs automatically.
 
 ## Package Standards
 - Use `finalAttrs` with `mkDerivation` / `buildRustPackage` / `buildNpmPackage` so `version` and `src` stay compatible with `nix-update`.
