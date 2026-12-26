@@ -1072,6 +1072,7 @@ function bindEvents() {
         state.page = 1;
         state.selectedIndex = -1;
         render();
+        dom.resultsList.scrollTop = 0;
       }
     });
   }
@@ -1081,6 +1082,7 @@ function bindEvents() {
       state.page -= 1;
       state.selectedIndex = -1;
       render();
+      dom.resultsList.scrollTop = 0;
     }
   });
 
@@ -1088,6 +1090,7 @@ function bindEvents() {
     state.page += 1;
     state.selectedIndex = -1;
     render();
+    dom.resultsList.scrollTop = 0;
   });
 
   dom.clearFiltersBtn.addEventListener("click", clearFilters);
