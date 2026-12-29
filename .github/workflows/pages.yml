@@ -58,6 +58,9 @@ jobs:
               cp "site/$item" "_site/$item"
             fi
           done
+          if [ -d "site/fonts" ]; then
+            cp -r "site/fonts" "_site/fonts"
+          fi
           (
             cd repo
             python3 scripts/export-catalog.py --out "$GITHUB_WORKSPACE/_site/catalog.json"
