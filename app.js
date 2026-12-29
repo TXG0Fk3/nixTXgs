@@ -172,10 +172,65 @@ nix flake show ${flakeRef}`,
   return guides[tabId] || guides.nixos;
 }
 
+function renderHighlightedCode(container, text) {
+  container.replaceChildren();
+  const tokenPattern =
+    /(#[^\n]*|"(?:\\.|[^"\\])*"|\b(?:let|in|with|inherit|import|if|then|else|inputs|outputs|system|pkgs|modules|overlays|sharedModules|users)\b|\b(?:true|false|null|[0-9]+)\b|\bnix(?=\s+(?:run|shell|build|flake))|\b(?:run|shell|build|flake|show)\b(?=\s)|\s--?[a-zA-Z0-9-]+)/g;
+
+  let lastIndex = 0;
+  let match;
+  while ((match = tokenPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    const raw = match[0];
+    if (raw.startsWith("#")) {
+      container.appendChild(el("span", "tok-comment", raw));
+    } else if (raw.startsWith('"')) {
+      container.appendChild(el("span", "tok-string", raw));
+    } else if (/^\s--?/.test(raw)) {
+      const lead = raw.match(/^\s*/)[0];
+      if (lead) container.appendChild(document.createTextNode(lead));
+      container.appendChild(el("span", "tok-flag", raw.slice(lead.length)));
+    } else if (/^(?:true|false|null|[0-9]+)$/.test(raw)) {
+      container.appendChild(el("span", "tok-literal", raw));
+    } else if (/^(?:nix|run|shell|build|flake|show)$/.test(raw)) {
+      container.appendChild(el("span", "tok-cmd", raw));
+    } else {
+      container.appendChild(el("span", "tok-keyword", raw));
+    }
+    lastIndex = tokenPattern.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    container.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function getOptionCountForPackage(pkgAttr) {
+  const opts = state.catalog?.options || [];
+  let count = 0;
+  for (const opt of opts) {
+    if (opt.moduleName === pkgAttr) count += 1;
+  }
+  return count;
+}
+
+function openOptionsForModule(moduleName) {
+  state.type = "options";
+  state.query = moduleName;
+  state.page = 1;
+  state.expandedKey = null;
+  state.selectedIndex = -1;
+  state.scopes.clear();
+  state.optTypes.clear();
+  state.onlyWithDefault = false;
+  render();
+}
+
 function renderSetupModal() {
   const guide = getSetupGuide(state.setupTab);
   dom.setupCopy.textContent = guide.description;
-  dom.setupSnippet.textContent = guide.snippet;
+  renderHighlightedCode(dom.setupSnippet, guide.snippet);
   for (const btn of dom.setupTabs) {
     btn.setAttribute("aria-selected", String(btn.dataset.setupTab === state.setupTab));
   }
@@ -622,7 +677,7 @@ function buildUsageBox(itemKey, commands) {
   let activeCmd = commands.find((c) => c.id === selectedId) || commands[0];
 
   function updateCode() {
-    codeBlock.textContent = activeCmd.code;
+    renderHighlightedCode(codeBlock, activeCmd.code);
     for (const btn of tabs.children) {
       btn.setAttribute("aria-selected", String(btn.dataset.cmdId === activeCmd.id));
     }
@@ -909,6 +964,23 @@ function renderResults() {
 
     const badges = el("div", "result-badges");
     if (state.type === "packages") {
+      const optCount = getOptionCountForPackage(item.attr);
+      if (optCount > 0) {
+        const optBadge = el("span", "ms-badge ms-badge-link", `OPTIONS:${optCount}`);
+        optBadge.setAttribute("role", "button");
+        optBadge.tabIndex = 0;
+        optBadge.title = `View ${optCount} options for ${item.attr}`;
+        const goToOptions = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          openOptionsForModule(item.attr);
+        };
+        optBadge.addEventListener("click", goToOptions);
+        optBadge.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") goToOptions(e);
+        });
+        badges.appendChild(optBadge);
+      }
       if (item.mainProgram) {
         badges.appendChild(el("span", "ms-badge ms-badge-muted", `BIN:${item.mainProgram}`));
       }
