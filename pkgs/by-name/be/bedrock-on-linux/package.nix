@@ -25,13 +25,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "bedrock-on-linux";
-  version = "3.0.4";
+  version = "3.0.5";
 
   src = fetchFromGitHub {
     owner = "Wyze3306";
     repo = "BedrockOnLinux";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Sz7vFyPckcVMKwOvNCjmq/n4hEWb8NG0dnn5p3vc3ug=";
+    hash = "sha256-mVmaZiN7Mt3zrytYmq5LChhkIVN8LCIBzioGgyO3EZw=";
   };
 
   # Recompile the Windows helper binaries from src/ instead of using the prebuilt copies in bol/.

@@ -16,11 +16,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "markpad";
-  version = "2.9.4";
+  version = "2.9.5";
 
   src = fetchurl {
     url = "https://github.com/sftwrdotdev/Markpad/releases/download/v${finalAttrs.version}/Markpad_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-bsEnbeHD0dgwwTsJdkSjrMsVfUhz/KuHrx31wb3F0D4=";
+    hash = "sha256-uaQLra+DSpZLnPaSKf0Ox2qg/8uYZvujTyiQOoNTrGQ=";
   };
 
   nativeBuildInputs = [
