@@ -17,6 +17,11 @@
 - Provide accurate `meta` fields (`description`, `homepage`, `license` only when verified, `platforms`, and `mainProgram` when applicable).
 - Keep derivations clean, minimal, and free of dead code or unused inputs.
 
+## Module Standards
+- Keep module options minimal to avoid bloating the option catalog or creating schema maintenance churn.
+- Prefer a freeform `settings` option (`pkgs.formats.json`, `yaml`, `toml`, etc.) with verified examples over mirroring every upstream config key as a typed sub-option.
+- Promote individual keys to typed options only when they drive dedicated module behavior (such as wrapper flags, environment variables, file paths, or systemd services) or provide clear ergonomic value.
+
 ## Security and Supply-Chain Vetting
 - Prefer official upstream sources and official release artifacts only.
 - Never silently introduce obscure, suspicious, or low-trust third-party wrapper repos, random scripts, or unofficial repackagings; flag trust and maintenance tradeoffs upfront before adding them.
