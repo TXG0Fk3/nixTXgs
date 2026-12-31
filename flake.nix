@@ -18,7 +18,10 @@
       packages = forAllSystems (
         system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+          };
           all = import ./default.nix { inherit pkgs; };
         in
         nixpkgs.lib.filterAttrs (_: drv: nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform drv) all
