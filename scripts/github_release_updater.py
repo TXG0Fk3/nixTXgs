@@ -52,12 +52,20 @@ def resolve_sri_hash(
     checksum_url: str | None,
     checksum_algo: str,
     repo_root: Path,
+    expected_asset: str | None = None,
 ) -> str | None:
     if checksum_url and checksum_algo in _HEX_LENGTHS:
         hex_len = _HEX_LENGTHS[checksum_algo]
         try:
             sum_text = github_get_bytes(checksum_url).decode("utf-8", errors="replace")
-            hex_match = re.search(rf"\b([0-9a-fA-F]{{{hex_len}}})\b", sum_text)
+            hex_match = None
+            if expected_asset:
+                hex_match = re.search(
+                    rf"([0-9a-fA-F]{{{hex_len}}})\s+\*?{re.escape(expected_asset)}(?:\s|$)",
+                    sum_text,
+                )
+            if not hex_match:
+                hex_match = re.search(rf"\b([0-9a-fA-F]{{{hex_len}}})\b", sum_text)
             if hex_match:
                 digest = base64.b64encode(bytes.fromhex(hex_match.group(1))).decode("ascii")
                 return f"{checksum_algo}-{digest}"
@@ -102,6 +110,7 @@ def update_github_release(
         return 1
 
     target_version: str | None = None
+    expected_asset: str | None = None
     tarball_url: str | None = None
     checksum_url: str | None = None
 
@@ -112,11 +121,12 @@ def update_github_release(
         if not match:
             continue
         version = match.group(1)
-        expected_asset = asset_template.format(version=version)
+        candidate_asset = asset_template.format(version=version)
         assets = {a.get("name"): a.get("browser_download_url") for a in rel.get("assets", [])}
-        if expected_asset in assets:
+        if candidate_asset in assets:
             target_version = version
-            tarball_url = assets[expected_asset]
+            expected_asset = candidate_asset
+            tarball_url = assets[candidate_asset]
             if checksum_template:
                 checksum_url = assets.get(checksum_template.format(version=version))
             break
@@ -128,7 +138,7 @@ def update_github_release(
     if target_version == current_version(attr, repo_root):
         return 0
 
-    sri_hash = resolve_sri_hash(tarball_url, checksum_url, checksum_algo, repo_root)
+    sri_hash = resolve_sri_hash(tarball_url, checksum_url, checksum_algo, repo_root, expected_asset)
     if not sri_hash:
         return 1
 
