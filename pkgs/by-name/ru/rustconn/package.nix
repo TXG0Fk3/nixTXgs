@@ -21,11 +21,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "rustconn";
-  version = "0.31.1";
+  version = "0.31.2";
 
   src = fetchurl {
     url = "https://github.com/totoshko88/RustConn/releases/download/v${finalAttrs.version}/rustconn_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-3THdGYYUKkcUclnKatMwrVFt9gayz2q3j257r2vwxWw=";
+    hash = "sha256-vO6IVHEXfis6njGwzj0CBq5OKAEojhxE7/xXF+TW6xg=";
   };
 
   nativeBuildInputs = [

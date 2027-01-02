@@ -7,11 +7,11 @@
 
 appimageTools.wrapType2 (finalAttrs: {
   pname = "airi";
-  version = "0.17.2";
+  version = "0.17.3";
 
   src = fetchurl {
     url = "https://github.com/moeru-ai/airi/releases/download/v${finalAttrs.version}/AIRI-${finalAttrs.version}-linux-x86_64.AppImage";
-    hash = "sha256-8JBIZqqINLoVB35aFCS4dq1VmaLIeoM/JV3lTsR5SmM=";
+    hash = "sha256-GrpiG2Nz3uFiGMsuoN/oHN8GpNPcvbSdPFr4il6uEMw=";
   };
 
   extraPkgs = pkgs: [ pkgs.libnotify ];
